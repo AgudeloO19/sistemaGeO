@@ -190,6 +190,7 @@ export interface AuditReport {
   score: AuditScore;
   checks: CheckResult[];
   recommendations: Recommendation[];
+  tokens?: TokenSummary;
   errors: { stage: string; message: string }[];
 }
 
@@ -210,6 +211,17 @@ export interface LlmCompletionRequest {
   temperature?: number;
   maxTokens?: number;
   jsonSchema?: unknown;
+  /** Si true, marca system prompt como cacheable (Anthropic prompt caching). */
+  cacheSystem?: boolean;
+}
+
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  /** Tokens leídos desde el cache (Anthropic). Cuestan ~10% de un input normal. */
+  cachedInputTokens?: number;
+  /** Tokens escritos a cache (cuestan 25% más que un input normal, pero solo una vez). */
+  cacheWriteTokens?: number;
 }
 
 export interface LlmCompletionResponse {
@@ -217,5 +229,48 @@ export interface LlmCompletionResponse {
   model: string;
   text: string;
   json?: unknown;
-  usage: { inputTokens: number; outputTokens: number };
+  usage: TokenUsage;
+}
+
+// ----------------------------------------------------------------------------
+// Telemetría de tokens en el reporte
+// ----------------------------------------------------------------------------
+
+/**
+ * Precios indicativos por millón de tokens. Solo para estimar costo en USD.
+ * Si quieres usar otros modelos, añade su entrada aquí.
+ */
+export const TOKEN_PRICING: Record<string, { input: number; output: number; cached?: number }> = {
+  // Anthropic
+  'claude-opus-4-7': { input: 15, output: 75, cached: 1.5 },
+  'claude-sonnet-4-6': { input: 3, output: 15, cached: 0.3 },
+  'claude-haiku-4-5': { input: 1, output: 5, cached: 0.1 },
+  // OpenAI
+  'gpt-4o': { input: 2.5, output: 10 },
+  'gpt-4o-mini': { input: 0.15, output: 0.6 },
+  // Google
+  'gemini-1.5-pro-latest': { input: 1.25, output: 5 },
+  'gemini-1.5-flash-latest': { input: 0.075, output: 0.3 },
+  'gemini-2.0-flash-exp': { input: 0.075, output: 0.3 },
+};
+
+export interface AgentRunMetadata {
+  agentId: string;
+  agentName: string;
+  provider: LlmProvider;
+  model: string;
+  skipped: boolean;
+  skipReason?: string;
+  usage: TokenUsage;
+  estimatedCostUsd: number;
+  durationMs: number;
+}
+
+export interface TokenSummary {
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalCachedInputTokens: number;
+  totalCacheWriteTokens: number;
+  estimatedCostUsd: number;
+  byAgent: AgentRunMetadata[];
 }

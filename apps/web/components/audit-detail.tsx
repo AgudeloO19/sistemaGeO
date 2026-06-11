@@ -4,6 +4,7 @@ import type { AuditReport } from '@geo/shared';
 import { useEffect, useState } from 'react';
 import RecommendationsList from './recommendations-list';
 import ScoreCard from './score-card';
+import TokenUsagePanel from './token-usage-panel';
 
 const POLLING_STATUSES = new Set(['queued', 'crawling', 'auditing', 'reasoning']);
 
@@ -80,6 +81,8 @@ export default function AuditDetail({ initial }: { initial: AuditReport }) {
       </section>
 
       <RecommendationsList recs={report.recommendations} />
+
+      <TokenUsagePanel tokens={report.tokens} />
 
       {report.errors.length > 0 && (
         <section>

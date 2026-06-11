@@ -108,12 +108,18 @@ async function runAuditPipeline(id: string, rootUrl: string): Promise<void> {
   await updateReport(id, (r) => ({ ...r, status: 'reasoning', checks, score }));
 
   let recommendations: AuditReport['recommendations'] = [];
+  let tokens: AuditReport['tokens'];
   try {
     const cfg = buildRouterConfig();
     const router = new LlmRouter(cfg);
-    const orchestrator = new BmadOrchestrator(router);
+    const orchestrator = new BmadOrchestrator(router, {
+      skipWhenNoFindings: true,
+      maxFindings: Number.parseInt(process.env.GEO_BMAD_MAX_FINDINGS ?? '15', 10),
+      enablePromptCaching: process.env.GEO_BMAD_PROMPT_CACHING !== 'false',
+    });
     const out = await orchestrator.orchestrate(crawlResult, checks);
     recommendations = out.recommendations;
+    tokens = out.tokens;
   } catch (err) {
     await updateReport(id, (r) => ({
       ...r,
@@ -126,6 +132,7 @@ async function runAuditPipeline(id: string, rootUrl: string): Promise<void> {
     ...r,
     status: 'completed',
     recommendations,
+    ...(tokens ? { tokens } : {}),
     finishedAt,
     durationMs: new Date(finishedAt).getTime() - new Date(r.startedAt ?? finishedAt).getTime(),
   }));

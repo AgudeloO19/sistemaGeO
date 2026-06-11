@@ -66,3 +66,15 @@ export function truncate(text: string, max = 280): string {
   if (text.length <= max) return text;
   return `${text.slice(0, max - 1).trimEnd()}…`;
 }
+
+import { TOKEN_PRICING, type TokenUsage } from './types.js';
+
+export function estimateCostUsd(model: string, usage: TokenUsage): number {
+  const p = TOKEN_PRICING[model];
+  if (!p) return 0;
+  const inputCost = (usage.inputTokens / 1_000_000) * p.input;
+  const outputCost = (usage.outputTokens / 1_000_000) * p.output;
+  const cachedCost = ((usage.cachedInputTokens ?? 0) / 1_000_000) * (p.cached ?? p.input);
+  const writeCost = ((usage.cacheWriteTokens ?? 0) / 1_000_000) * (p.input * 1.25);
+  return Number((inputCost + outputCost + cachedCost + writeCost).toFixed(4));
+}

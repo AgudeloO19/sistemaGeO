@@ -5,7 +5,7 @@ export class AnthropicProvider {
 
   constructor(
     private readonly apiKey: string,
-    private readonly model: string = 'claude-opus-4-7',
+    private readonly model: string = 'claude-haiku-4-5',
   ) {}
 
   async complete(req: LlmCompletionRequest): Promise<LlmCompletionResponse> {
@@ -18,7 +18,21 @@ export class AnthropicProvider {
         content: m.content,
       })),
     };
-    if (req.system) body.system = req.system;
+
+    // Anthropic prompt caching: marca el system prompt como cacheable.
+    // El system prompt persistente de cada agente BMAD pesa ~500-1000 tokens y
+    // se repite en cada llamada → al cachearlo, se paga 1 vez (write) y luego
+    // se lee al 10% del coste normal.
+    // Min cacheable: 1024 tokens (haiku), 2048 (sonnet/opus).
+    if (req.system) {
+      if (req.cacheSystem) {
+        body.system = [
+          { type: 'text', text: req.system, cache_control: { type: 'ephemeral' } },
+        ];
+      } else {
+        body.system = req.system;
+      }
+    }
 
     const r = await fetch(this.endpoint, {
       method: 'POST',
@@ -32,7 +46,12 @@ export class AnthropicProvider {
     if (!r.ok) throw new Error(`Anthropic ${r.status}: ${await r.text()}`);
     const data = (await r.json()) as {
       content: { type: string; text: string }[];
-      usage: { input_tokens: number; output_tokens: number };
+      usage: {
+        input_tokens: number;
+        output_tokens: number;
+        cache_creation_input_tokens?: number;
+        cache_read_input_tokens?: number;
+      };
     };
     const text = data.content.filter((c) => c.type === 'text').map((c) => c.text).join('');
     return {
@@ -40,7 +59,12 @@ export class AnthropicProvider {
       model: this.model,
       text,
       json: tryParseJson(text),
-      usage: { inputTokens: data.usage.input_tokens, outputTokens: data.usage.output_tokens },
+      usage: {
+        inputTokens: data.usage.input_tokens,
+        outputTokens: data.usage.output_tokens,
+        cachedInputTokens: data.usage.cache_read_input_tokens ?? 0,
+        cacheWriteTokens: data.usage.cache_creation_input_tokens ?? 0,
+      },
     };
   }
 }
