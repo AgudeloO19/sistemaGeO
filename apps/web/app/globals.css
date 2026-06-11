@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: #0a0a0a;
+  color: #e5e7eb;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.geo-card {
+  @apply rounded-xl border border-white/10 bg-white/[0.03] p-5;
+}
+.geo-tag {
+  @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+}
+.sev-critical { @apply bg-red-500/15 text-red-300; }
+.sev-high     { @apply bg-orange-500/15 text-orange-300; }
+.sev-medium   { @apply bg-amber-500/15 text-amber-200; }
+.sev-low      { @apply bg-blue-500/15 text-blue-200; }
+.sev-info     { @apply bg-zinc-500/15 text-zinc-300; }

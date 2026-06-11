@@ -1,0 +1,25 @@
+{
+  "name": "@geo/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "geo": "./dist/index.js" },
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean --shims",
+    "dev": "tsup src/index.ts --format esm --watch",
+    "geo": "node ./dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@geo/bmad": "workspace:*",
+    "@geo/crawler": "workspace:*",
+    "@geo/geo-audit": "workspace:*",
+    "@geo/llm": "workspace:*",
+    "@geo/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3"
+  }
+}

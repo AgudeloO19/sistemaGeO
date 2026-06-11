@@ -1,0 +1,27 @@
+{
+  "name": "sistema-geo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de auditoría GEO para WordPress y sitios estáticos, basado en el método BMAD.",
+  "license": "MIT",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter './packages/*' run build && pnpm --filter @geo/web build",
+    "dev": "pnpm --filter @geo/web dev",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "cli": "pnpm --filter @geo/cli geo"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.6"
+  }
+}
